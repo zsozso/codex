@@ -17,6 +17,7 @@ pub struct MetricsConfig {
     pub(crate) environment: String,
     pub(crate) service_name: String,
     pub(crate) service_version: String,
+    pub(crate) resource_attributes: BTreeMap<String, String>,
     pub(crate) exporter: MetricsExporter,
     pub(crate) export_interval: Option<Duration>,
     pub(crate) runtime_reader: bool,
@@ -34,6 +35,7 @@ impl MetricsConfig {
             environment: environment.into(),
             service_name: service_name.into(),
             service_version: service_version.into(),
+            resource_attributes: BTreeMap::new(),
             exporter: MetricsExporter::Otlp(exporter),
             export_interval: None,
             runtime_reader: false,
@@ -52,6 +54,7 @@ impl MetricsConfig {
             environment: environment.into(),
             service_name: service_name.into(),
             service_version: service_version.into(),
+            resource_attributes: BTreeMap::new(),
             exporter: MetricsExporter::InMemory(exporter),
             export_interval: None,
             runtime_reader: false,
@@ -68,6 +71,15 @@ impl MetricsConfig {
     /// Enable a manual reader for on-demand runtime snapshots.
     pub fn with_runtime_reader(mut self) -> Self {
         self.runtime_reader = true;
+        self
+    }
+
+    /// Add resource attributes that will be sent with every metric export.
+    pub fn with_resource_attributes(
+        mut self,
+        resource_attributes: BTreeMap<String, String>,
+    ) -> Self {
+        self.resource_attributes = resource_attributes;
         self
     }
 

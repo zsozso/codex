@@ -25,6 +25,10 @@ let settings = OtelSettings {
     environment: "dev".to_string(),
     service_name: "codex-cli".to_string(),
     service_version: env!("CARGO_PKG_VERSION").to_string(),
+    resource_attributes: std::collections::BTreeMap::from([(
+        "deployment.security.info_classification".to_string(),
+        "secret".to_string(),
+    )]),
     codex_home: std::path::PathBuf::from("/tmp"),
     exporter: OtelExporter::OtlpHttp {
         endpoint: "https://otlp.example.com".to_string(),

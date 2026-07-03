@@ -4,6 +4,8 @@ use crate::config::OtelSettings;
 use crate::config::StatsigMetricsSettings;
 use crate::metrics::MetricsClient;
 use crate::metrics::MetricsConfig;
+use crate::resource_attributes::HOST_NAME_ATTRIBUTE;
+use crate::resource_attributes::build_resource_attributes;
 use crate::targets::is_log_export_target;
 use crate::targets::is_trace_safe_target;
 use gethostname::gethostname;
@@ -36,16 +38,12 @@ use opentelemetry_sdk::trace::SpanProcessor;
 use opentelemetry_sdk::trace::Tracer;
 use opentelemetry_sdk::trace::TracerProviderBuilder;
 use opentelemetry_sdk::trace::span_processor_with_async_runtime::BatchSpanProcessor as TokioBatchSpanProcessor;
-use opentelemetry_semantic_conventions as semconv;
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::time::Duration;
 use tracing::debug;
 use tracing_subscriber::Layer;
 use tracing_subscriber::registry::LookupSpan;
-
-const ENV_ATTRIBUTE: &str = "env";
-const HOST_NAME_ATTRIBUTE: &str = "host.name";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ResourceKind {
@@ -105,7 +103,8 @@ impl OtelProvider {
                 settings.service_name.clone(),
                 settings.service_version.clone(),
                 metric_exporter,
-            );
+            )
+            .with_resource_attributes(settings.resource_attributes.clone());
             if settings.runtime_metrics {
                 config = config.with_runtime_reader();
             }
@@ -225,19 +224,18 @@ fn resource_attributes(
     host_name: Option<&str>,
     kind: ResourceKind,
 ) -> Vec<KeyValue> {
-    let mut attributes = vec![
-        KeyValue::new(
-            semconv::attribute::SERVICE_VERSION,
-            settings.service_version.clone(),
-        ),
-        KeyValue::new(ENV_ATTRIBUTE, settings.environment.clone()),
-    ];
+    let mut extra_attributes = Vec::new();
     if kind == ResourceKind::Logs
         && let Some(host_name) = host_name.and_then(normalize_host_name)
     {
-        attributes.push(KeyValue::new(HOST_NAME_ATTRIBUTE, host_name));
+        extra_attributes.push(KeyValue::new(HOST_NAME_ATTRIBUTE, host_name));
     }
-    attributes
+    build_resource_attributes(
+        &settings.service_version,
+        &settings.environment,
+        &settings.resource_attributes,
+        extra_attributes,
+    )
 }
 
 fn detected_host_name() -> Option<String> {
@@ -460,6 +458,7 @@ fn build_tracer_provider(
 mod tests {
     use super::*;
     use pretty_assertions::assert_eq;
+    use std::collections::BTreeMap;
     use std::path::PathBuf;
 
     #[test]
@@ -510,6 +509,40 @@ mod tests {
     }
 
     #[test]
+    fn resource_attributes_include_custom_attributes_without_overriding_built_ins() {
+        let attrs = resource_attributes(
+            &OtelSettings {
+                resource_attributes: BTreeMap::from([
+                    (
+                        "deployment.security.info_classification".to_string(),
+                        "secret".to_string(),
+                    ),
+                    ("env".to_string(), "override".to_string()),
+                    ("host.name".to_string(), "override-host".to_string()),
+                ]),
+                ..test_otel_settings()
+            },
+            Some("opentelemetry-test"),
+            ResourceKind::Logs,
+        );
+
+        let attrs_by_key = attrs
+            .iter()
+            .map(|kv| (kv.key.as_str().to_string(), kv.value.as_str().to_string()))
+            .collect::<BTreeMap<_, _>>();
+
+        assert_eq!(
+            attrs_by_key.get("deployment.security.info_classification"),
+            Some(&"secret".to_string())
+        );
+        assert_eq!(attrs_by_key.get("env"), Some(&"test".to_string()));
+        assert_eq!(
+            attrs_by_key.get(HOST_NAME_ATTRIBUTE),
+            Some(&"opentelemetry-test".to_string())
+        );
+    }
+
+    #[test]
     fn log_export_target_excludes_trace_safe_events() {
         assert!(is_log_export_target("codex_otel.log_only"));
         assert!(is_log_export_target("codex_otel.network_proxy"));
@@ -530,6 +563,7 @@ mod tests {
             environment: "test".to_string(),
             service_name: "codex-test".to_string(),
             service_version: "0.0.0".to_string(),
+            resource_attributes: BTreeMap::new(),
             codex_home: PathBuf::from("."),
             exporter: OtelExporter::None,
             trace_exporter: OtelExporter::None,

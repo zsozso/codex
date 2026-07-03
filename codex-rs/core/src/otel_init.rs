@@ -85,6 +85,7 @@ pub fn build_provider(
         service_version: service_version.to_string(),
         codex_home: config.codex_home.to_path_buf(),
         environment: config.otel.environment.to_string(),
+        resource_attributes: config.otel.resource_attributes.clone(),
         exporter,
         trace_exporter,
         metrics_exporter,

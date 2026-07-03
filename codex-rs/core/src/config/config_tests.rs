@@ -8531,6 +8531,41 @@ async fn metrics_exporter_defaults_to_statsig_when_missing() -> std::io::Result<
 }
 
 #[tokio::test]
+async fn otel_resource_attributes_load_from_config() -> std::io::Result<()> {
+    let codex_home = tempdir()?;
+    let config = Config::load_from_base_config_with_overrides(
+        ConfigToml {
+            otel: Some(codex_config::types::OtelConfigToml {
+                resource_attributes: Some(BTreeMap::from([
+                    (
+                        "deployment.security.info_classification".to_string(),
+                        "secret".to_string(),
+                    ),
+                    ("deployment.team.name".to_string(), "codex".to_string()),
+                ])),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+        ConfigOverrides::default(),
+        codex_home.abs(),
+    )
+    .await?;
+
+    assert_eq!(
+        config.otel.resource_attributes,
+        BTreeMap::from([
+            (
+                "deployment.security.info_classification".to_string(),
+                "secret".to_string()
+            ),
+            ("deployment.team.name".to_string(), "codex".to_string()),
+        ])
+    );
+    Ok(())
+}
+
+#[tokio::test]
 async fn trace_exporter_defaults_to_none_when_log_exporter_is_set() -> std::io::Result<()> {
     let fixture = create_test_fixture()?;
     let mut cfg = fixture.cfg.clone();

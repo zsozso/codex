@@ -2199,6 +2199,13 @@
           ],
           "description": "Optional metrics exporter"
         },
+        "resource_attributes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Resource attributes applied to OTEL logs, traces, and metrics.",
+          "type": "object"
+        },
         "span_attributes": {
           "additionalProperties": {
             "type": "string"

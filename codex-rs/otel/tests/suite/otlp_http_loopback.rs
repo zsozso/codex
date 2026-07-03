@@ -269,6 +269,7 @@ fn otlp_http_exporter_sends_logs_to_collector()
         environment: "test".to_string(),
         service_name: "codex-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
+        resource_attributes: BTreeMap::new(),
         codex_home: PathBuf::from("."),
         exporter: OtelExporter::OtlpHttp {
             endpoint: format!("http://{addr}/v1/logs"),
@@ -328,6 +329,7 @@ fn otel_provider_rejects_header_unsafe_configured_tracestate() {
         environment: "test".to_string(),
         service_name: "codex-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
+        resource_attributes: BTreeMap::new(),
         codex_home: PathBuf::from("."),
         exporter: OtelExporter::None,
         trace_exporter: OtelExporter::OtlpHttp {
@@ -393,6 +395,7 @@ fn otlp_http_exporter_sends_traces_to_collector()
         environment: "test".to_string(),
         service_name: "codex-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
+        resource_attributes: BTreeMap::new(),
         codex_home: PathBuf::from("."),
         exporter: OtelExporter::None,
         trace_exporter: OtelExporter::OtlpHttp {
@@ -538,6 +541,7 @@ async fn otlp_http_exporter_sends_traces_to_collector_in_tokio_runtime()
         environment: "test".to_string(),
         service_name: "codex-cli".to_string(),
         service_version: env!("CARGO_PKG_VERSION").to_string(),
+        resource_attributes: BTreeMap::new(),
         codex_home: PathBuf::from("."),
         exporter: OtelExporter::None,
         trace_exporter: OtelExporter::OtlpHttp {
@@ -649,6 +653,7 @@ fn otlp_http_exporter_sends_traces_to_collector_in_current_thread_tokio_runtime(
                 environment: "test".to_string(),
                 service_name: "codex-cli".to_string(),
                 service_version: env!("CARGO_PKG_VERSION").to_string(),
+                resource_attributes: BTreeMap::new(),
                 codex_home: PathBuf::from("."),
                 exporter: OtelExporter::None,
                 trace_exporter: OtelExporter::OtlpHttp {

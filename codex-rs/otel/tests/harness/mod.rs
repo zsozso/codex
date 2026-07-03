@@ -57,6 +57,16 @@ pub(crate) fn attributes_to_map<'a>(
         .collect()
 }
 
+pub(crate) fn resource_attributes_to_map(
+    resource_metrics: &ResourceMetrics,
+) -> BTreeMap<String, String> {
+    resource_metrics
+        .resource()
+        .iter()
+        .map(|(key, value)| (key.as_str().to_string(), value.as_str().to_string()))
+        .collect()
+}
+
 pub(crate) fn histogram_data(
     resource_metrics: &ResourceMetrics,
     name: &str,

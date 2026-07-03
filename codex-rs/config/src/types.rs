@@ -546,6 +546,9 @@ pub struct OtelConfigToml {
     /// Mark traces with environment (dev, staging, prod, test). Defaults to dev.
     pub environment: Option<String>,
 
+    /// Resource attributes applied to OTEL logs, traces, and metrics.
+    pub resource_attributes: Option<BTreeMap<String, String>>,
+
     /// Optional log exporter
     pub exporter: Option<OtelExporterKind>,
 
@@ -567,6 +570,7 @@ pub struct OtelConfigToml {
 pub struct OtelConfig {
     pub log_user_prompt: bool,
     pub environment: String,
+    pub resource_attributes: BTreeMap<String, String>,
     pub exporter: OtelExporterKind,
     pub trace_exporter: OtelExporterKind,
     pub metrics_exporter: OtelExporterKind,
@@ -579,6 +583,7 @@ impl Default for OtelConfig {
         OtelConfig {
             log_user_prompt: false,
             environment: DEFAULT_OTEL_ENVIRONMENT.to_owned(),
+            resource_attributes: BTreeMap::new(),
             exporter: OtelExporterKind::None,
             trace_exporter: OtelExporterKind::None,
             metrics_exporter: OtelExporterKind::Statsig,

@@ -2,6 +2,7 @@ pub(crate) mod config;
 mod events;
 pub(crate) mod metrics;
 pub(crate) mod provider;
+mod resource_attributes;
 pub(crate) mod trace_context;
 
 mod otlp;

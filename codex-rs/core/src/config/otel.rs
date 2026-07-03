@@ -19,6 +19,7 @@ pub(crate) fn resolve_config(
     // export must not implicitly send spans to a /v1/logs endpoint.
     let trace_exporter = config.trace_exporter.unwrap_or(OtelExporterKind::None);
     let metrics_exporter = config.metrics_exporter.unwrap_or(OtelExporterKind::Statsig);
+    let resource_attributes = config.resource_attributes.unwrap_or_default();
     // Provider initialization installs process-global OTEL state. Sanitize
     // user-editable trace metadata here so malformed config is reported as a
     // startup warning instead of making startup fail.
@@ -31,6 +32,7 @@ pub(crate) fn resolve_config(
         exporter,
         trace_exporter,
         metrics_exporter,
+        resource_attributes,
         span_attributes,
         tracestate,
     }

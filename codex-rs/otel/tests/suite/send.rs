@@ -3,6 +3,7 @@ use crate::harness::build_metrics_with_defaults;
 use crate::harness::find_metric;
 use crate::harness::histogram_data;
 use crate::harness::latest_metrics;
+use crate::harness::resource_attributes_to_map;
 use codex_otel::Result;
 use pretty_assertions::assert_eq;
 use std::collections::BTreeMap;
@@ -239,5 +240,38 @@ fn shutdown_without_metrics_exports_nothing() -> Result<()> {
 
     let finished = exporter.get_finished_metrics().unwrap();
     assert!(finished.is_empty(), "expected no metrics exported");
+    Ok(())
+}
+
+#[test]
+fn send_includes_resource_attributes_without_overriding_built_ins() -> Result<()> {
+    let exporter = opentelemetry_sdk::metrics::InMemoryMetricExporter::default();
+    let metrics = codex_otel::MetricsClient::new(
+        codex_otel::MetricsConfig::in_memory(
+            "test",
+            "codex-cli",
+            env!("CARGO_PKG_VERSION"),
+            exporter.clone(),
+        )
+        .with_resource_attributes(BTreeMap::from([
+            (
+                "deployment.security.info_classification".to_string(),
+                "secret".to_string(),
+            ),
+            ("env".to_string(), "override".to_string()),
+        ])),
+    )?;
+
+    metrics.counter("codex.turns", /*inc*/ 1, &[])?;
+    metrics.shutdown()?;
+
+    let resource_metrics = latest_metrics(&exporter);
+    let attrs = resource_attributes_to_map(&resource_metrics);
+    assert_eq!(
+        attrs.get("deployment.security.info_classification"),
+        Some(&"secret".to_string())
+    );
+    assert_eq!(attrs.get("env"), Some(&"test".to_string()));
+
     Ok(())
 }
